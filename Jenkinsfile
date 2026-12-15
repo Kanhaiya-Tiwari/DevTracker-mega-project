@@ -191,6 +191,7 @@ pipeline {
                       --exclude='**/__pycache__/' \
                       --exclude='*.py[cod]' \
                       --exclude='/.git/' \
+                      --exclude='**/node_modules/' \
                       --exclude='/uploads/' \
                       "$WORKSPACE/" "$DEPLOY_DIRECTORY/"
                 '''
@@ -258,10 +259,12 @@ pipeline {
                 sh '''
                     set -eu
                     for attempt in $(seq 1 30); do
-                      if curl --fail --silent --show-error --max-time 5 \
-                        --output /dev/null --write-out 'HTTP %{http_code}\\n' \
-                        http://frontend:8080/health; then
-                        echo
+                      if docker run --rm \
+                        --network "${COMPOSE_PROJECT_NAME}_default" \
+                        --entrypoint sh nginxinc/nginx-unprivileged:1.29-alpine \
+                        -ec 'wget -q --spider http://frontend:8080/health' \
+                        >/dev/null 2>&1; then
+                        echo "DevTrackr frontend/backend health check passed"
                         exit 0
                       fi
                       sleep 2
@@ -286,15 +289,23 @@ pipeline {
                 sh '''
                     set -eu
                     for attempt in $(seq 1 30); do
-                      if curl --fail --silent --max-time 5 http://prometheus:9090/-/ready >/dev/null && \
-                        curl --fail --silent --max-time 5 http://grafana:3000/api/health >/dev/null && \
-                        curl --fail --silent --max-time 5 http://loki:3100/ready >/dev/null && \
-                      curl --fail --silent --max-time 5 http://alloy:12345/metrics >/dev/null && \
-                        curl --fail --silent --max-time 5 http://node-exporter:9100/metrics >/dev/null && \
-                        curl --fail --silent --max-time 5 http://cadvisor:8080/metrics >/dev/null && \
-                        curl --fail --silent --max-time 5 http://postgres-exporter:9187/metrics >/dev/null && \
-                        curl --fail --silent --max-time 5 http://redis-exporter:9121/metrics >/dev/null && \
-                        curl --fail --silent --max-time 5 http://blackbox-exporter:9115/metrics >/dev/null; then
+                      if docker run --rm \
+                        --network "${COMPOSE_PROJECT_NAME}_default" \
+                        --entrypoint sh nginxinc/nginx-unprivileged:1.29-alpine \
+                        -ec '
+                          for endpoint in \
+                            http://prometheus:9090/-/ready \
+                            http://grafana:3000/api/health \
+                            http://loki:3100/ready \
+                            http://alloy:12345/metrics \
+                            http://node-exporter:9100/metrics \
+                            http://cadvisor:8080/metrics \
+                            http://postgres-exporter:9187/metrics \
+                            http://redis-exporter:9121/metrics \
+                            http://blackbox-exporter:9115/metrics; do
+                            wget -q --spider "$endpoint" || exit 1
+                          done
+                        ' >/dev/null 2>&1; then
                         echo "Grafana, Prometheus, Loki, Alloy, and exporters are responding"
                         exit 0
                       fi
