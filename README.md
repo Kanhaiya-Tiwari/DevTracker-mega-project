@@ -90,6 +90,12 @@ in Jenkins **Manage Jenkins → System → Extended E-mail Notification** and se
 Jenkins build success/failure email at `knhapndt@gmail.com`; these are separate
 from Grafana alerts, which remain visible in Grafana only.
 
+The current pipeline deploys to the EC2 host running Jenkins at
+`/srv/devtracker`; it does not discover arbitrary servers. For another server,
+configure a target Jenkins agent or an SSH deployment credential and target
+host. See [setup.md](setup.md) for the one-click workflow, storage locations,
+and how each tool fits together.
+
 The pipeline uses the `docker_build` and `docker_push` steps from the
 `Shared` Jenkins Global Pipeline Library. Configure it under **Manage Jenkins
 → System → Global Pipeline Libraries**:

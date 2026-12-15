@@ -1,4 +1,5 @@
-discovery.docker "containers" {
+2wwql-
+./discovery.docker "containers" {
   host = "tcp://docker-socket-proxy:2375"
   refresh_interval = "30s"
 }

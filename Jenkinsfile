@@ -16,7 +16,7 @@ pipeline {
         DEPLOY_DIRECTORY = '/srv/devtracker'
         DOCKER_IMAGE_NAME = 'kanhaiyatiwari/devtracker-backend'
         DOCKER_FRONTEND_IMAGE_NAME = 'kanhaiyatiwari/devtracker-frontend'
-        DOCKER_HUB_CREDENTIALS = 'docker-hub-credentials'
+        DOCKER_HUB_CREDENTIALS = 'Docker-Cred'
         GITHUB_CREDENTIALS = 'Github-cred'
         MONITORING_CONFIG_CHANGED = 'false'
     }

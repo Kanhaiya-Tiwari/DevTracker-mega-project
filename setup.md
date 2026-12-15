@@ -237,7 +237,80 @@ Only one active job should deploy this Compose project. Disable any other
 DevTracker deployment job (for example `devtracker-deploy`) to avoid duplicate
 deployments.
 
-## 8. Normal operations
+## 8. Deployment model, server locations, and tool benefits
+
+### How Jenkins knows where to deploy
+
+The current `Jenkinsfile` is configured for the EC2 server that runs Jenkins.
+It sets the Compose file to `/srv/devtracker/compose.yaml`, reads secrets from
+`/srv/devtracker/.env`, and deploys to `/srv/devtracker`. The Jenkins container
+has access to that host's Docker daemon and deployment directory, so Compose
+starts the containers on that EC2 instance. GitHub stores the source code; it
+does not choose or discover a server.
+
+For a manual one-click deployment, open Jenkins, select `devtrackernew`, and
+click **Build Now**. To deploy automatically, push to `master`; the configured
+GitHub webhook starts the job, with two-minute SCM polling as a fallback. The
+pipeline checks out the code, scans it, runs backend tests, builds and scans
+the Docker images, pushes them to Docker Hub, updates the server files,
+restarts the app and any changed monitoring services, then checks health.
+
+This job does **not** automatically discover an arbitrary new server. To use
+another server:
+
+1. Install Docker Engine and the Compose v2 plugin on that server. Create
+   `/srv/devtracker`, set up its private `.env`, and make sure its security
+   group allows SSH from the Jenkins server or agent.
+2. Add that server's SSH private key in Jenkins **Credentials**. Never put
+   the key or server passwords in GitHub or the `Jenkinsfile`.
+3. Configure a Jenkins agent on the target server, or update the pipeline to
+   connect over SSH using that credential and run `docker compose` remotely.
+   The current pipeline uses the Docker daemon mounted into its Jenkins
+   container, so changing only the server address is not sufficient.
+4. Set the target host and deployment directory in Jenkins configuration (or
+   create a separate job for that environment). Keep `.env`, uploads, and
+   named volumes on the target server, then run **Build Now** and check the
+   health-check result.
+
+Use an allow-list or separate Jenkins jobs for approved targets rather than
+accepting arbitrary hostnames from a build parameter.
+
+### Project and data locations on the current EC2 server
+
+| Data | Current location | Notes |
+|---|---|---|
+| Deployment files and Compose project | `/srv/devtracker` | Jenkins refreshes files here from its temporary checkout; it preserves `.env` and `uploads/`. |
+| Server secrets | `/srv/devtracker/.env` | Private file; it is not replaced by Jenkins. |
+| User uploads | `/srv/devtracker/uploads` on EC2; `/app/uploads` in the backend container | Bind-mounted so uploads survive backend image updates. |
+| PostgreSQL database | Database `devtrackr`, user `devtrackr` | Values come from `.env`; connect with `docker compose exec postgres ...`. |
+| PostgreSQL files | Docker volume `devtracker_postgres_data`, mounted in the container at `/var/lib/postgresql/data` | On this EC2 its Docker-managed host path is `/var/lib/docker/volumes/devtracker_postgres_data/_data`. Do not edit the files directly. |
+| Redis data | Docker volume `devtracker_redis_data`, mounted at `/data` in Redis | Keeps Redis persistence data across container recreation. |
+| Grafana, Prometheus, Loki, Alloy, Jenkins data | `devtracker_grafana_data`, `devtracker_prometheus_data`, `devtracker_loki_data`, `devtracker_alloy_data`, `devtracker_jenkins_data` | Docker-managed named volumes; Jenkins' volume contains its jobs and history. |
+
+The PostgreSQL volume is separate from `/srv/devtracker`; deleting or
+replacing application source does not delete database rows. Normal
+`docker compose down` preserves named volumes. **Never use
+`docker compose down -v` unless you intend to delete the database and all
+monitoring/Jenkins volume data.**
+
+### What each tool does (and why this is safer than manual deployment)
+
+| Tool | Purpose in this project | Advantage over doing it manually |
+|---|---|---|
+| GitHub | Stores versioned source and the `master` branch; a push webhook can start Jenkins. | Shows what changed and when; gives a consistent source revision to deploy. |
+| Jenkins | Runs scans and tests, builds/scans images, pushes them, deploys, and checks health. | Repeatable steps and a build history instead of manually SSHing, building, restarting, and guessing whether it worked. |
+| Docker | Packages the frontend and backend with their runtime dependencies. | The same image can run on a developer machine or a server without manually installing each app dependency there. |
+| Docker Compose | Describes the app, database, cache, monitoring, networks, and volumes together. | One configuration starts and connects the services; named volumes preserve state when containers are replaced. |
+| Prometheus | Scrapes host, container, database, Redis, API, and HTTP/TCP probe metrics. | Gives measurable service/resource health and historical trends instead of relying only on manual checks. |
+| Grafana | Shows the provisioned health dashboard, logs, and alert rules. | Puts server health and current alerts in one readable interface. |
+| Loki and Grafana Alloy | Alloy collects Docker logs with service labels; Loki stores and indexes them for Grafana queries. | Search logs by service instead of logging into the server and opening each container's logs separately. |
+
+Grafana alert rules currently appear in Grafana only. There is no email,
+phone, or webhook notification configured, and Grafana cannot notify you if
+the EC2 server or Grafana itself is offline. Login audit logs include email
+and success/failure only; passwords are never logged.
+
+## 9. Normal operations
 
 ```bash
 cd /srv/devtracker
