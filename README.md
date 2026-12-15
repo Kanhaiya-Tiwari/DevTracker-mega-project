@@ -85,9 +85,10 @@ refreshes deployment files without replacing `.env` or uploads, deploys both
 images, and checks `/health`. Configure GitHub credentials in Jenkins as
 `Github-cred` and the Docker Hub username/access token as
 `docker-hub-credentials`. Configure SMTP
-in Jenkins **Manage Jenkins → System → Extended E-mail Notification** and set
-`SMTP_NOTIFICATIONS_ENABLED=true` in `/srv/devtracker/.env` to receive
-Jenkins build success/failure email at `knhapndt@gmail.com`; these are separate
+in Jenkins **Manage Jenkins → System → Extended E-mail Notification** using
+`smtp.gmail.com:587`, TLS, and a Jenkins credential containing a Gmail app
+password. After all deployment and health checks pass, the pipeline emails
+`knhpndt@gmail.com` with the deployed site and build links. This is separate
 from Grafana alerts, which remain visible in Grafana only.
 
 The current pipeline deploys to the EC2 host running Jenkins at

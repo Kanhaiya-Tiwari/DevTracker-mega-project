@@ -332,20 +332,18 @@ pipeline {
     post {
         success {
             script {
-                if (env.SMTP_NOTIFICATIONS_ENABLED == 'true') {
-                    emailext(
-                        to: 'knhapndt@gmail.com',
-                        subject: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
-                        body: "DevTracker deploy succeeded.\n${env.BUILD_URL}"
-                    )
-                }
+                emailext(
+                    to: 'knhpndt@gmail.com',
+                    subject: "DevTrackr deployed successfully: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                    body: "DevTrackr was deployed successfully.\n\nWebsite: http://ec2-3-95-185-147.compute-1.amazonaws.com/\nJenkins build: ${env.BUILD_URL}"
+                )
             }
         }
         failure {
             script {
                 if (env.SMTP_NOTIFICATIONS_ENABLED == 'true') {
                     emailext(
-                        to: 'knhapndt@gmail.com',
+                        to: 'knhpndt@gmail.com',
                         subject: "FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
                         body: "DevTracker deploy failed. Check the Jenkins build log:\n${env.BUILD_URL}"
                     )

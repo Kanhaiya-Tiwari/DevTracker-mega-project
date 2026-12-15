@@ -166,6 +166,22 @@ Sign in to Jenkins and add the Docker Hub access token:
    password is a Docker Hub access token, not your account password.
 3. Set the credential ID exactly to `docker-hub-credentials`.
 
+Configure Gmail delivery for successful deployment notifications:
+
+1. Create a Google App Password for the sending Gmail account (2-Step
+   Verification must be enabled).
+2. In Jenkins **Manage Jenkins → Credentials → System → Global credentials**,
+   add a **Username with password** credential using the Gmail address and app
+   password. Set its ID to `gmail-smtp`.
+3. In **Manage Jenkins → System → Extended E-mail Notification**, set the SMTP
+   server to `smtp.gmail.com`, port `587`, enable TLS, and select `gmail-smtp`.
+   Set the Jenkins system-admin e-mail address to the sending Gmail address and
+   use **Test configuration** to verify delivery.
+
+After a deployment passes its health checks, the pipeline sends a success
+notification to `knhpndt@gmail.com` with the deployed site and Jenkins build
+links. Do not store the app password in the repository or pipeline.
+
 Configure the pipeline's shared library:
 
 1. Open **Manage Jenkins → System → Global Pipeline Libraries**.
