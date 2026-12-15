@@ -334,6 +334,9 @@ pipeline {
             script {
                 emailext(
                     to: 'knhapndt@gmail.com',
+                    from: 'knhapndt@gmail.com',
+                    replyTo: 'knhapndt@gmail.com',
+                    mimeType: 'text/plain',
                     subject: "DevTrackr deployed successfully: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
                     body: "DevTrackr was deployed successfully.\n\nWebsite: http://ec2-3-95-185-147.compute-1.amazonaws.com/\nJenkins build: ${env.BUILD_URL}"
                 )
