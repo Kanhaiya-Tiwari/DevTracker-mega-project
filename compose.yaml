@@ -139,6 +139,8 @@ services:
     restart: unless-stopped
     command:
       - --config.file=/etc/blackbox_exporter/config.yml
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./infra/monitoring/prometheus/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
     logging: *default-logging

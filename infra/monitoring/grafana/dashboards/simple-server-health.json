@@ -296,7 +296,7 @@
       },
       "targets": [
         {
-          "expr": "probe_success{job=\"blackbox-http\",instance=\"http://jenkins:8080/login\"}",
+          "expr": "probe_success{job=\"blackbox-http\",instance=\"http://host.docker.internal:8080/login\"}",
           "instant": true,
           "refId": "A"
         }
