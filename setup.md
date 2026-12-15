@@ -179,7 +179,7 @@ Configure Gmail delivery for successful deployment notifications:
    use **Test configuration** to verify delivery.
 
 After a deployment passes its health checks, the pipeline sends a success
-notification to `knhpndt@gmail.com` with the deployed site and Jenkins build
+notification to `knhapndt@gmail.com` with the deployed site and Jenkins build
 links. Do not store the app password in the repository or pipeline.
 
 Configure the pipeline's shared library:

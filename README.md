@@ -88,7 +88,7 @@ images, and checks `/health`. Configure GitHub credentials in Jenkins as
 in Jenkins **Manage Jenkins → System → Extended E-mail Notification** using
 `smtp.gmail.com:587`, TLS, and a Jenkins credential containing a Gmail app
 password. After all deployment and health checks pass, the pipeline emails
-`knhpndt@gmail.com` with the deployed site and build links. This is separate
+`knhapndt@gmail.com` with the deployed site and build links. This is separate
 from Grafana alerts, which remain visible in Grafana only.
 
 The current pipeline deploys to the EC2 host running Jenkins at
