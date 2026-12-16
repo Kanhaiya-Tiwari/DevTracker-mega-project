@@ -49,6 +49,7 @@ Thumbs.db
 
 # Docker
 .dockerignore
+!.dockerignore
 
 # Uploads
 uploads/
@@ -56,6 +57,11 @@ uploads/
 # Coverage
 coverage/
 .nyc_output/
+frontend/test-results/
+frontend/playwright-report/
+frontend/playwright/.cache/
+allure-results/
+allure-report/
 
 # Package managers
 .pnpm-debug.log*
