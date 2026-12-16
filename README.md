@@ -32,7 +32,7 @@ docker compose ps
 Open the app at [http://localhost](http://localhost), the backend API docs at
 [http://localhost/docs](http://localhost/docs), and the health check at
 [http://localhost/health](http://localhost/health). The EC2 deployment is at
-[http://ec2-3-85-2-220.compute-1.amazonaws.com](http://ec2-3-85-2-220.compute-1.amazonaws.com).
+[http://100.55.80.143](http://100.55.80.143).
 
 The optional AI coaching integration needs an `OPENROUTER_API_KEY`. Leave it
 blank to run the rest of the application without that integration.
@@ -46,9 +46,9 @@ login configured.
 
 | Service | URL | Credentials |
 |---|---|---|
-| Grafana | [http://3.85.2.220:3000](http://3.85.2.220:3000) | `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` from `.env` |
-| Prometheus | [http://3.85.2.220:9090](http://3.85.2.220:9090) | No login; restrict access by source IP |
-| Jenkins | [http://3.85.2.220:8080](http://3.85.2.220:8080) | `JENKINS_ADMIN_ID` / `JENKINS_ADMIN_PASSWORD` from `.env` |
+| Grafana | [http://100.55.80.143:3000](http://100.55.80.143:3000) | `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` from `.env` |
+| Prometheus | [http://100.55.80.143:9090](http://100.55.80.143:9090) | No login; restrict access by source IP |
+| Jenkins | [http://100.55.80.143:8080](http://100.55.80.143:8080) | `JENKINS_ADMIN_ID` / `JENKINS_ADMIN_PASSWORD` from `.env` |
 | Loki | Internal Compose service | Use the provisioned Loki data source in Grafana |
 
 Keep Grafana and Jenkins passwords private in `/srv/devtracker/.env`. Do not
@@ -56,7 +56,7 @@ print password values into terminal transcripts, build logs, or Grafana.
 To check only the configured admin usernames:
 
 ```bash
-ssh -i ~/Downloads/Kanha.pem ubuntu@ec2-3-85-2-220.compute-1.amazonaws.com \
+ssh -i ~/Downloads/Kanha.pem ubuntu@100.55.80.143 \
   "grep -E '^(GRAFANA_ADMIN_USER|JENKINS_ADMIN_ID)=' /srv/devtracker/.env"
 ```
 
@@ -68,11 +68,20 @@ labels Docker logs by Compose service and stores them in Loki for seven days.
 Login audit events show email and success/failure only. Passwords are never
 logged.
 
+The **DevTracker - Product Usage** dashboard shows registered-user totals,
+successful login counts, unique accounts active in the last 24 hours, feature
+views, authenticated API actions, and skill create/update events. It records
+account email and skill name for this operator-facing view, but not passwords,
+AI prompts/replies, study notes, or uploaded files. The active-user figure is
+not a real-time online-session count; activity history is retained for seven
+days. These events are collected from the deployment of the usage-tracking
+version onward.
+
 Grafana's **Alerting → Alert rules** page shows service, database, Redis,
 host-resource, and HTTP/TCP health alerts. Service-health rules evaluate every
-10 seconds. Alerts are configured for Grafana UI only; no email, phone, or
-webhook is configured. Because Grafana runs on EC2, it cannot notify you if
-EC2 or Grafana itself is offline.
+10 seconds and route notifications to `knhapndt@gmail.com` through the Jenkins
+`smtp` credential. Because Grafana runs on EC2, it cannot notify you if EC2 or
+Grafana itself is offline.
 
 Jenkins checks out the DevTracker repository configured in the Jenkins job
 and starts on a GitHub push to `master` when the repository webhook is
@@ -88,8 +97,9 @@ images, and checks `/health`. Configure GitHub credentials in Jenkins as
 in Jenkins **Manage Jenkins → System → Extended E-mail Notification** using
 `smtp.gmail.com:587`, TLS, and a Jenkins credential containing a Gmail app
 password. After all deployment and health checks pass, the pipeline emails
-`knhapndt@gmail.com` with the deployed site and build links. This is separate
-from Grafana alerts, which remain visible in Grafana only.
+`knhapndt@gmail.com` with the deployed site and build links. Grafana alert
+email delivery uses the same Jenkins `smtp` credential during monitoring-stack
+deployment.
 
 The current pipeline deploys to the EC2 host running Jenkins at
 `/srv/devtracker`; it does not discover arbitrary servers. For another server,

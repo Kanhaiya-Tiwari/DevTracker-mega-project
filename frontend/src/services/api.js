@@ -74,6 +74,9 @@ export const api = {
   getAnalytics(token) {
     return request("/analytics/overview", { token });
   },
+  trackFeatureView(token, feature) {
+    return request("/analytics/activity", { method: "POST", token, body: { feature } });
+  },
   getInsight(token, skillId) {
     return request(`/insights/${skillId}`, { token });
   },

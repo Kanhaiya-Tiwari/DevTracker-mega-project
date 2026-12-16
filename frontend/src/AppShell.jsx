@@ -14,6 +14,7 @@ import RewardSection from "./components/RewardSection";
 import { useAuth } from "./hooks/useAuth";
 import { useDevtrackrData } from "./hooks/useDevtrackrData";
 import { NotificationProvider } from "./contexts/NotificationContext";
+import { api } from "./services/api";
 
 function AppContent() {
   const { token, user, loading: authLoading, login, register, logout } = useAuth();
@@ -35,6 +36,18 @@ function AppContent() {
     document.documentElement.classList.toggle("theme-light", theme === "light");
     localStorage.setItem("devtrackr_theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (!token || !user) return;
+    const feature = {
+      skill: "skills",
+      chat: "ai_coach",
+      blog: "community",
+    }[view] || view;
+    api.trackFeatureView(token, feature).catch((error) => {
+      console.warn("Could not record feature activity", error);
+    });
+  }, [token, user, view]);
 
   const toggleTheme = () => setTheme((prev) => (prev === "dark" ? "light" : "dark"));
 

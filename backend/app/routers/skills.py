@@ -7,6 +7,7 @@ from app.schemas.skill import SkillCreate, SkillRead
 from app.models.skill import Skill
 from app.repositories.skill_repo import get_skills_for_user, get_skill, create_skill, update_skill
 from app.dependencies import get_db, get_current_user
+from app.services.activity import log_user_activity
 
 router = APIRouter()
 
@@ -34,7 +35,15 @@ async def create_new_skill(skill_in: SkillCreate, current_user = Depends(get_cur
         difficulty=skill_in.difficulty,
         phases=[p.dict() for p in skill_in.phases],
     )
-    return await create_skill(db, skill)
+    saved = await create_skill(db, skill)
+    log_user_activity(
+        "skill_created",
+        user=current_user,
+        feature="skills",
+        skill_id=str(saved.id),
+        skill_name=saved.name,
+    )
+    return saved
 
 
 @router.get("/{skill_id}", response_model=SkillRead)
@@ -57,4 +66,12 @@ async def update_skill_by_id(skill_id: str, skill_in: SkillCreate, current_user 
     skill.deadline = _to_naive_utc(skill_in.deadline)
     skill.difficulty = skill_in.difficulty
     skill.phases = [p.dict() for p in skill_in.phases]
-    return await update_skill(db, skill)
+    updated = await update_skill(db, skill)
+    log_user_activity(
+        "skill_updated",
+        user=current_user,
+        feature="skills",
+        skill_id=str(updated.id),
+        skill_name=updated.name,
+    )
+    return updated

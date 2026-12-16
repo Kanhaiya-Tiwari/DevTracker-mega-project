@@ -17,6 +17,7 @@ from app.repositories.skill_repo import get_skill
 from app.dependencies import get_db, get_current_user
 from app.services.gamification import xp_for_log, level_from_xp
 from app.services.streak_service import calculate_new_streak
+from app.services.activity import log_user_activity
 
 router = APIRouter()
 
@@ -69,6 +70,14 @@ async def add_log(entry: LogCreate, current_user = Depends(get_current_user), db
 
     await db.commit()
     await db.refresh(log)
+    log_user_activity(
+        "study_session_logged",
+        user=current_user,
+        feature="study_logs",
+        skill_id=str(entry.skill_id),
+        skill_name=skill.name if skill and str(skill.user_id) == str(current_user.id) else None,
+        hours=entry.hours,
+    )
     return LogRead.from_orm(log)
 
 

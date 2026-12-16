@@ -11,7 +11,7 @@ from app.routers import auth
 async def test_successful_login_logs_email_but_not_password(caplog, monkeypatch):
     email = "learner@example.com"
     password = "do-not-log-this"
-    user = SimpleNamespace(email=email, hashed_pw="hashed")
+    user = SimpleNamespace(id="user-123", email=email, hashed_pw="hashed")
 
     async def get_user_by_email(_db, _email):
         return user

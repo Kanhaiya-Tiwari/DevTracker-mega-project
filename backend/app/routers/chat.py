@@ -3,20 +3,19 @@ from pydantic import BaseModel
 from typing import Optional
 import httpx
 import random
+import logging
 from app.dependencies import get_current_user
 from app.config import Settings
 
 router = APIRouter()
 settings = Settings()
+logger = logging.getLogger(__name__)
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
 def _openrouter_headers():
     api_key = settings.openrouter_api_key
-    print(f"OpenRouter API key length: {len(api_key)}")
-    print(f"OpenRouter API key prefix: {api_key[:10]}...")
-    
     return {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
@@ -31,16 +30,10 @@ async def _openrouter_chat(prompt: str, *, timeout: int = 60, json_mode: bool = 
     }
     if json_mode:
         body["response_format"] = {"type": "json_object"}
-    
     try:
         headers = _openrouter_headers()
-        print(f"OpenRouter request headers: {headers}")
-        print(f"OpenRouter request body: {body}")
-        
         async with httpx.AsyncClient(timeout=timeout) as client:
             resp = await client.post(OPENROUTER_URL, headers=headers, json=body)
-            print(f"OpenRouter response status: {resp.status_code}")
-            print(f"OpenRouter response: {resp.text}")
             
             if resp.status_code == 200:
                 data = resp.json()
@@ -49,10 +42,9 @@ async def _openrouter_chat(prompt: str, *, timeout: int = 60, json_mode: bool = 
                     if text and len(text) > 5:
                         return text
             else:
-                print(f"OpenRouter error response: {resp.text}")
+                logger.warning("OpenRouter request failed with HTTP status %s", resp.status_code)
     except Exception as e:
-        print(f"OpenRouter API error: {e}")
-        pass
+        logger.warning("OpenRouter request failed: %s", type(e).__name__)
     return None
 
 

@@ -521,7 +521,7 @@
       "id": 13,
       "targets": [
         {
-          "expr": "sum(rate(http_requests_total{status=~\"5..\"}[5m]))",
+          "expr": "sum(rate(http_requests_total{status=~\"5..\"}[5m])) or vector(0)",
           "legendFormat": "Server errors/sec",
           "refId": "A"
         }
@@ -633,8 +633,8 @@
       "id": 17,
       "targets": [
         {
-          "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{image!=\"\"}[5m]))",
-          "legendFormat": "{{name}}",
+          "expr": "sum by (id) (rate(container_cpu_usage_seconds_total{cpu=\"total\",id=~\".*docker.*\"}[5m]))",
+          "legendFormat": "{{id}}",
           "refId": "A"
         }
       ],
@@ -661,8 +661,8 @@
       "id": 18,
       "targets": [
         {
-          "expr": "container_memory_working_set_bytes{image!=\"\"}",
-          "legendFormat": "{{name}}",
+          "expr": "container_memory_working_set_bytes{id=~\".*docker.*\"}",
+          "legendFormat": "{{id}}",
           "refId": "A"
         }
       ],
@@ -704,11 +704,11 @@
       "id": 20,
       "targets": [
         {
-          "expr": "{job=\"docker\"}",
+          "expr": "{job=\"docker\"} |~ \"(?i)(warn|error|critical)\"",
           "refId": "A"
         }
       ],
-      "title": "All Docker service logs",
+      "title": "Recent service warnings and errors",
       "type": "logs"
     }
   ],

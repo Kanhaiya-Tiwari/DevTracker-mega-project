@@ -145,10 +145,17 @@ Never select or share `hashed_pw`. Exit `psql` with `\q`.
 
 Grafana's **DevTracker - Simple Server Health** dashboard shows application
 and infrastructure status, API traffic, container resource use, and logs.
-Open **Alerting → Alert rules** for currently firing alerts. Login audit
-entries include email and outcome only; passwords are never logged. Alerts are
-visible in Grafana only and service-health rules evaluate every 10 seconds, so
-they cannot notify you if EC2 or Grafana itself is offline.
+**DevTracker - Product Usage** shows registered users, successful logins,
+unique active accounts in the last 24 hours, feature views, API actions, and
+skill create/update events. It records account email and skill name for this
+operator-facing view, not passwords, AI prompts/replies, study notes, or
+uploads. Activity is retained for seven days and starts when this tracking
+version is deployed; active users are not real-time online sessions.
+
+Open **Alerting → Alert rules** for currently firing alerts. Service-health
+rules evaluate every 10 seconds and route email notifications to
+`knhapndt@gmail.com` using the Jenkins `smtp` credential. Grafana cannot notify
+you if EC2 or Grafana itself is offline.
 
 ## 6. Configure Jenkins credentials and the shared library
 
@@ -172,9 +179,9 @@ Configure Gmail delivery for successful deployment notifications:
    Verification must be enabled).
 2. In Jenkins **Manage Jenkins → Credentials → System → Global credentials**,
    add a **Username with password** credential using the Gmail address and app
-   password. Set its ID to `gmail-smtp`.
+   password. Set its ID to `smtp`.
 3. In **Manage Jenkins → System → Extended E-mail Notification**, set the SMTP
-   server to `smtp.gmail.com`, port `587`, enable TLS, and select `gmail-smtp`.
+   server to `smtp.gmail.com`, port `587`, enable TLS, and select `smtp`.
    Set the Jenkins system-admin e-mail address to the sending Gmail address and
    use **Test configuration** to verify delivery.
 

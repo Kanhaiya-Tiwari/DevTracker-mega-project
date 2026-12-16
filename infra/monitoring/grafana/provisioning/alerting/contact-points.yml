@@ -1,0 +1,12 @@
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: DevTracker email alerts
+    receivers:
+      - uid: devtracker-email
+        type: email
+        settings:
+          addresses: "knhapndt@gmail.com"
+          singleEmail: true
+        disableResolveMessage: false

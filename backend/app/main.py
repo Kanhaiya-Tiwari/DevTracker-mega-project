@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
@@ -8,9 +8,33 @@ from sqlalchemy import text
 import logging
 import os
 from prometheus_fastapi_instrumentator import Instrumentator
+from app.metrics import registered_users
+from app.services.activity import log_user_activity
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+def _feature_for_endpoint(endpoint: str) -> str:
+    if "/skills" in endpoint:
+        return "skills"
+    if "/logs" in endpoint:
+        return "study_logs"
+    if "/analytics" in endpoint:
+        return "analytics"
+    if "/insights" in endpoint:
+        return "insights"
+    if "/leaderboard" in endpoint:
+        return "leaderboard"
+    if "/settings" in endpoint:
+        return "settings"
+    if "/chat" in endpoint:
+        return "ai_coach"
+    if "/blogs" in endpoint:
+        return "community"
+    if "/proof-of-work" in endpoint:
+        return "proof_of_work"
+    return "account"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -25,6 +49,8 @@ async def lifespan(app: FastAPI):
         await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_public BOOLEAN DEFAULT TRUE"))
         await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()"))
         await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()"))
+        user_count = await conn.execute(text("SELECT COUNT(*) FROM users"))
+        registered_users.set(user_count.scalar_one())
     logger.info("DevTrackr backend started")
     yield
     await engine.dispose()
@@ -35,6 +61,29 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def log_authenticated_feature_requests(request: Request, call_next):
+    response = await call_next(request)
+    user = getattr(request.state, "authenticated_user", None)
+    route = request.scope.get("route")
+    endpoint = getattr(route, "path", request.url.path)
+    if (
+        user is not None
+        and request.url.path.startswith("/api/v1/")
+        and request.url.path != "/api/v1/analytics/activity"
+    ):
+        log_user_activity(
+            "api_request",
+            user=user,
+            feature=_feature_for_endpoint(endpoint),
+            endpoint=endpoint,
+            method=request.method,
+            status_code=response.status_code,
+        )
+    return response
+
 
 Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
 

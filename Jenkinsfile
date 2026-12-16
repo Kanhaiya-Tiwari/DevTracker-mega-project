@@ -157,9 +157,12 @@ pipeline {
                               infra/monitoring/alloy/config.alloy \
                               infra/monitoring/grafana/provisioning/datasources/datasources.yml \
                               infra/monitoring/grafana/provisioning/dashboards/dashboards.yml \
+                              infra/monitoring/grafana/provisioning/alerting/contact-points.yml \
+                              infra/monitoring/grafana/provisioning/alerting/notification-policies.yml \
                               infra/monitoring/grafana/provisioning/alerting/rules.yml \
                               infra/monitoring/grafana/dashboards/devtracker.json \
-                              infra/monitoring/grafana/dashboards/simple-server-health.json; do
+                              infra/monitoring/grafana/dashboards/simple-server-health.json \
+                              infra/monitoring/grafana/dashboards/devtracker-usage.json; do
                               if [ ! -f "$DEPLOY_DIRECTORY/$file" ]; then
                                 echo true
                                 exit 0
@@ -231,26 +234,35 @@ pipeline {
 
         stage('Apply monitoring stack') {
             steps {
-                sh '''
-                    set -eu
-                    if [ "$MONITORING_CONFIG_CHANGED" = "true" ]; then
-                      docker compose \
-                        --project-directory "$DEPLOY_DIRECTORY" \
-                        --env-file "$COMPOSE_ENV_FILE" \
-                        -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate \
-                        postgres-exporter redis-exporter blackbox-exporter \
-                        docker-socket-proxy node-exporter cadvisor loki \
-                        prometheus alloy grafana
-                    else
-                      docker compose \
-                        --project-directory "$DEPLOY_DIRECTORY" \
-                        --env-file "$COMPOSE_ENV_FILE" \
-                        -f "$COMPOSE_FILE" up -d --no-deps --no-build \
-                        postgres-exporter redis-exporter blackbox-exporter \
-                        docker-socket-proxy node-exporter cadvisor loki \
-                        prometheus alloy grafana
-                    fi
-                '''
+                withCredentials([usernamePassword(
+                    credentialsId: 'smtp',
+                    usernameVariable: 'GF_SMTP_USER',
+                    passwordVariable: 'GF_SMTP_PASSWORD'
+                )]) {
+                    sh '''
+                        set -eu
+                        set +x
+                        export GF_SMTP_ENABLED=true
+                        export GF_SMTP_FROM_ADDRESS="$GF_SMTP_USER"
+                        if [ "$MONITORING_CONFIG_CHANGED" = "true" ]; then
+                          docker compose \
+                            --project-directory "$DEPLOY_DIRECTORY" \
+                            --env-file "$COMPOSE_ENV_FILE" \
+                            -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate \
+                            postgres-exporter redis-exporter blackbox-exporter \
+                            docker-socket-proxy node-exporter cadvisor loki \
+                            prometheus alloy grafana
+                        else
+                          docker compose \
+                            --project-directory "$DEPLOY_DIRECTORY" \
+                            --env-file "$COMPOSE_ENV_FILE" \
+                            -f "$COMPOSE_FILE" up -d --no-deps --no-build \
+                            postgres-exporter redis-exporter blackbox-exporter \
+                            docker-socket-proxy node-exporter cadvisor loki \
+                            prometheus alloy grafana
+                        fi
+                    '''
+                }
             }
         }
 
@@ -338,7 +350,7 @@ pipeline {
                     replyTo: 'knhapndt@gmail.com',
                     mimeType: 'text/plain',
                     subject: "DevTrackr deployed successfully: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
-                    body: "DevTrackr was deployed successfully.\n\nWebsite: http://ec2-3-95-185-147.compute-1.amazonaws.com/\nJenkins build: ${env.BUILD_URL}"
+                    body: "DevTrackr was deployed successfully.\n\nWebsite: http://100.55.80.143/\nJenkins build: ${env.BUILD_URL}"
                 )
             }
         }

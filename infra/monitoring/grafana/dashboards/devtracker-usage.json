@@ -1,0 +1,274 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "devtrackr_registered_users or vector(0)",
+          "refId": "A"
+        }
+      ],
+      "title": "Registered users",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "sum(count_over_time({job=\"docker\",service_name=\"backend\"} |= \"user_activity\" |= \"\\\"event\\\":\\\"login_success\\\"\" [24h]))",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Successful logins (24h)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "count(count_over_time({job=\"docker\",service_name=\"backend\"} |= \"user_activity\" | regexp \"\\\"email\\\":\\\"(?P<email>[^\\\"]+)\\\"\" [24h]))",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Unique users active (24h)",
+      "type": "stat"
+    },
+    {
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "id": 4,
+      "options": {
+        "alertInstanceLabelFilter": "",
+        "dashboardTags": [],
+        "maxItems": 5,
+        "sortOrder": 1,
+        "stateFilter": [
+          "alerting",
+          "pending"
+        ],
+        "viewMode": "list"
+      },
+      "title": "Active alerts",
+      "type": "alertlist"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "id": 5,
+      "targets": [
+        {
+          "expr": "sum by (feature) (count_over_time({job=\"docker\",service_name=\"backend\"} |= \"user_activity\" |= \"\\\"event\\\":\\\"feature_view\\\"\" | regexp \"\\\"feature\\\":\\\"(?P<feature>[^\\\"]+)\\\"\" [24h]))",
+          "legendFormat": "{{feature}}",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Feature views by feature (24h)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "id": 6,
+      "targets": [
+        {
+          "expr": "{job=\"docker\",service_name=\"backend\"} |= \"user_activity\"",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "User activity by account and feature (7d)",
+      "type": "logs"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "id": 7,
+      "targets": [
+        {
+          "expr": "{job=\"docker\",service_name=\"backend\"} |= \"user_activity\" |= \"\\\"event\\\":\\\"skill_created\\\"\"",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Skills created: user and skill name (7d)",
+      "type": "logs"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 38
+      },
+      "id": 8,
+      "targets": [
+        {
+          "expr": "{job=\"docker\",service_name=\"backend\"} |= \"auth_login\"",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Login audit: success and failure (7d)",
+      "type": "logs"
+    },
+    {
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 50
+      },
+      "id": 9,
+      "options": {
+        "content": "## Activity data and privacy\nTracks authenticated feature visits and API actions, successful logins, and skill create/update names. Passwords, AI prompts/replies, notes, and uploaded files are not recorded. User activity logs are retained by Loki for 7 days. The active-user figure counts distinct accounts with logged activity in the last 24 hours; it is not a real-time online-session count. Historical feature events begin when this tracking version is deployed.",
+        "mode": "markdown"
+      },
+      "title": "What this dashboard records",
+      "type": "text"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "devtrackr",
+    "usage",
+    "activity"
+  ],
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "DevTracker - Product Usage",
+  "uid": "devtracker-product-usage",
+  "version": 1
+}
