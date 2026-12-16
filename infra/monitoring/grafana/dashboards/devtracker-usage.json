@@ -75,7 +75,7 @@
       },
       "targets": [
         {
-          "expr": "sum(count_over_time({job=\"docker\",service_name=\"backend\"} |= \"user_activity\" |= \"\\\"event\\\":\\\"login_success\\\"\" [24h]))",
+          "expr": "sum(count_over_time({job=\"docker\",service_name=\"backend\"} |= \"auth_login\" |= \"\\\"outcome\\\":\\\"success\\\"\" [24h])) or vector(0)",
           "queryType": "range",
           "refId": "A"
         }
@@ -210,12 +210,12 @@
       "id": 7,
       "targets": [
         {
-          "expr": "{job=\"docker\",service_name=\"backend\"} |= \"user_activity\" |= \"\\\"event\\\":\\\"skill_created\\\"\"",
+          "expr": "{job=\"docker\",service_name=\"backend\"} |= \"user_activity\" |~ \"\\\"event\\\":\\\"skill_(inventory_snapshot|created|updated)\\\"\"",
           "queryType": "range",
           "refId": "A"
         }
       ],
-      "title": "Skills created: user and skill name (7d)",
+      "title": "Skills: current inventory and changes (7d)",
       "type": "logs"
     },
     {

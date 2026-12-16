@@ -70,18 +70,20 @@ logged.
 
 The **DevTracker - Product Usage** dashboard shows registered-user totals,
 successful login counts, unique accounts active in the last 24 hours, feature
-views, authenticated API actions, and skill create/update events. It records
-account email and skill name for this operator-facing view, but not passwords,
-AI prompts/replies, study notes, or uploaded files. The active-user figure is
-not a real-time online-session count; activity history is retained for seven
-days. These events are collected from the deployment of the usage-tracking
-version onward.
+views, authenticated API actions, and current skill inventory/create/update
+events. It records account email and skill name for this operator-facing view,
+but not passwords, AI prompts/replies, study notes, or uploaded files. The
+active-user figure is not a real-time online-session count; activity history is
+retained for seven days. Historical feature events start at deployment, while
+existing skills are snapshotted when the backend starts.
 
 Grafana's **Alerting → Alert rules** page shows service, database, Redis,
 host-resource, and HTTP/TCP health alerts. Service-health rules evaluate every
 10 seconds and route notifications to `knhapndt@gmail.com` through the Jenkins
-`smtp` credential. Because Grafana runs on EC2, it cannot notify you if EC2 or
-Grafana itself is offline.
+`smtp` credential. The credential must contain a valid Gmail App Password;
+if Grafana reports SMTP `535` authentication errors, update that Jenkins
+credential and rerun the pipeline. Because Grafana runs on EC2, it cannot
+notify you if EC2 or Grafana itself is offline.
 
 Jenkins checks out the DevTracker repository configured in the Jenkins job
 and starts on a GitHub push to `master` when the repository webhook is

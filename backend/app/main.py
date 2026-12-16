@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
+from types import SimpleNamespace
 from app.database import engine, Base
 from app.routers import auth, skills, logs, insights, analytics, leaderboard, settings, chat, blogs, proof_of_work
 from sqlalchemy import text
@@ -51,6 +52,21 @@ async def lifespan(app: FastAPI):
         await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()"))
         user_count = await conn.execute(text("SELECT COUNT(*) FROM users"))
         registered_users.set(user_count.scalar_one())
+        skills = await conn.execute(
+            text(
+                "SELECT s.id::text AS skill_id, s.user_id::text AS user_id, "
+                "s.name AS skill_name, u.email AS email "
+                "FROM skills AS s JOIN users AS u ON u.id = s.user_id"
+            )
+        )
+        for skill in skills.mappings():
+            log_user_activity(
+                "skill_inventory_snapshot",
+                user=SimpleNamespace(id=skill["user_id"], email=skill["email"]),
+                feature="skills",
+                skill_id=skill["skill_id"],
+                skill_name=skill["skill_name"],
+            )
     logger.info("DevTrackr backend started")
     yield
     await engine.dispose()

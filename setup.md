@@ -147,15 +147,19 @@ Grafana's **DevTracker - Simple Server Health** dashboard shows application
 and infrastructure status, API traffic, container resource use, and logs.
 **DevTracker - Product Usage** shows registered users, successful logins,
 unique active accounts in the last 24 hours, feature views, API actions, and
-skill create/update events. It records account email and skill name for this
-operator-facing view, not passwords, AI prompts/replies, study notes, or
-uploads. Activity is retained for seven days and starts when this tracking
-version is deployed; active users are not real-time online sessions.
+the current skill inventory plus create/update events. It records account
+email and skill name for this operator-facing view, not passwords, AI
+prompts/replies, study notes, or uploads. Activity is retained for seven days;
+historical feature events start at deployment, and existing skills are
+snapshotted when the backend starts. Active users are not real-time online
+sessions.
 
 Open **Alerting → Alert rules** for currently firing alerts. Service-health
 rules evaluate every 10 seconds and route email notifications to
-`knhapndt@gmail.com` using the Jenkins `smtp` credential. Grafana cannot notify
-you if EC2 or Grafana itself is offline.
+`knhapndt@gmail.com` using the Jenkins `smtp` credential. If Grafana logs an
+SMTP `535` authentication error, replace that credential with a valid Gmail
+App Password and run the pipeline again. Grafana cannot notify you if EC2 or
+Grafana itself is offline.
 
 ## 6. Configure Jenkins credentials and the shared library
 

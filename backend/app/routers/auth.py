@@ -49,7 +49,6 @@ async def token(form_data: OAuth2PasswordRequestForm = Depends(), db: AsyncSessi
     access_token_expires = timedelta(minutes=60)
     access_token = create_access_token({"sub": str(user.email)}, expires_delta=access_token_expires)
     _log_login_event("success", user.email)
-    log_user_activity("login_success", user=user, outcome="success")
     return {"access_token": access_token, "token_type": "bearer"}
 
 
