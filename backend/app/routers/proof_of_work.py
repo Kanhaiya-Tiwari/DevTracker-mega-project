@@ -92,6 +92,15 @@ async def upload_proof_of_work(
             detail=f"Failed to save file: {str(e)}"
         )
 
+    try:
+        file.file.seek(0, os.SEEK_END)
+        file_size_kb = file.file.tell() / 1024
+    except Exception:
+        file_size_kb = getattr(file, "size", 0) or 0
+        file_size_kb = file_size_kb / 1024
+
+    file.file.seek(0)
+
     # Create proof of work record
     proof = ProofOfWork(
         log_id=UUID(log_id),
@@ -100,7 +109,7 @@ async def upload_proof_of_work(
         file_url=f"/uploads/{unique_filename}",
         file_name=file.filename,
         file_type=file.content_type,
-        file_size=f"{file.size / 1024:.1f} KB",
+        file_size=f"{file_size_kb:.1f} KB",
         notes=notes
     )
 

@@ -22,20 +22,30 @@ function AppContent() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
   const [view, setView] = useState("dashboard");
-  const [theme, setTheme] = useState(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("devtrackr_theme") || "light";
-    }
-    return "light";
-  });
+  const [theme] = useState("dark");
   const [addSkillBusy, setAddSkillBusy] = useState(false);
   const [insightBusy, setInsightBusy] = useState(false);
+  const motivationQuotes = [
+    "Small progress each day becomes remarkable results.",
+    "Students: discipline today creates options tomorrow.",
+    "Professionals: consistency beats intensity.",
+    "One focused hour can change the direction of your career.",
+    "Do not wait for motivation; let action create momentum.",
+  ];
+  const [quoteIndex, setQuoteIndex] = useState(0);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("theme-dark", theme === "dark");
-    document.documentElement.classList.toggle("theme-light", theme === "light");
-    localStorage.setItem("devtrackr_theme", theme);
-  }, [theme]);
+    const timer = window.setInterval(() => {
+      setQuoteIndex((current) => (current + 1) % motivationQuotes.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.add("theme-dark");
+    document.documentElement.classList.remove("theme-light");
+    localStorage.setItem("devtrackr_theme", "dark");
+  }, []);
 
   useEffect(() => {
     if (!token || !user) return;
@@ -48,8 +58,6 @@ function AppContent() {
       console.warn("Could not record feature activity", error);
     });
   }, [token, user, view]);
-
-  const toggleTheme = () => setTheme((prev) => (prev === "dark" ? "light" : "dark"));
 
   const {
     loading,
@@ -101,12 +109,12 @@ function AppContent() {
     }
   }
 
-  async function onQuickLog(skillId, amount = 1) {
+  async function onQuickLog(skillId, amount = 1, quality = "medium", notes = "") {
     return await addLog({
       skill_id: skillId,
       hours: Number(amount),
-      quality: "medium",
-      notes: "Quick log",
+      quality,
+      notes,
     });
   }
 
@@ -134,6 +142,10 @@ function AppContent() {
           addSkillLoading={addSkillBusy}
           insightLoading={insightBusy}
           token={token}
+          onOpenSkill={(skillId) => {
+            setSelectedSkillId(skillId);
+            setView("skill");
+          }}
         />
       );
     }
@@ -173,7 +185,7 @@ function AppContent() {
     }
 
     if (view === "rewards") {
-      return <RewardSection user={user} summary={summary} />;
+      return <RewardSection user={user} summary={summary} token={token} />;
     }
 
     return <AIChatPage skill={selectedSkill} insight={insight} token={token} />;
@@ -221,15 +233,20 @@ function AppContent() {
   }
 
   return (
-    <div className="relative min-h-screen bg-page text-primary">
+    <div className="neon-workspace relative min-h-screen bg-page text-primary">
       {theme === "dark" && (
         <>
-          <div className="float-soft absolute -top-20 left-0 h-96 w-96 rounded-full bg-sky-500/8 blur-3xl" />
-          <div className="float-soft absolute top-1/2 right-0 h-80 w-80 rounded-full bg-pink-500/6 blur-3xl" />
-          <div className="float-soft absolute -bottom-20 left-1/3 h-72 w-72 rounded-full bg-violet-500/6 blur-3xl" />
+          <div className="pointer-events-none orb-one absolute -top-24 left-[-5%] h-[34rem] w-[34rem] rounded-full bg-emerald-400/15 blur-[100px]" />
+          <div className="pointer-events-none orb-two absolute top-[35%] right-[-8%] h-[30rem] w-[30rem] rounded-full bg-lime-300/12 blur-[110px]" />
+          <div className="pointer-events-none orb-three absolute -bottom-44 left-[28%] h-[26rem] w-[26rem] rounded-full bg-green-500/14 blur-[90px]" />
         </>
       )}
-      <Navbar user={user} view={view} setView={setView} onLogout={logout} theme={theme} onToggleTheme={toggleTheme} />
+      <div className="pointer-events-none fixed bottom-5 left-1/2 z-20 -translate-x-1/2 px-4 text-center">
+        <p key={quoteIndex} className="quote-enter rounded-full border border-emerald-300/25 bg-slate-950/75 px-5 py-2 text-sm font-semibold text-emerald-100 shadow-[0_0_35px_rgba(52,211,153,0.18)] backdrop-blur-xl">
+          “{motivationQuotes[quoteIndex]}”
+        </p>
+      </div>
+      <Navbar user={user} view={view} setView={setView} onLogout={logout} />
       <div className="relative mx-auto flex max-w-7xl gap-4 px-4 py-4">
         <Sidebar view={view} setView={setView} user={user} />
         <main className="min-w-0 flex-1 space-y-4">

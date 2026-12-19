@@ -9,6 +9,7 @@ import { Upload, X, FileImage, FileText, Download } from "lucide-react";
 import { formatDate, hours } from "../utils/format";
 import { skillProgress, weekSeries } from "../utils/metrics";
 import { api } from "../services/api";
+import { clearPendingProof, loadPendingProof, savePendingProof } from "../utils/proofStorage";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
 
@@ -53,6 +54,20 @@ export default function SkillDetailPage({ skill, logs, insight, onLog, onRefresh
     }
   }, [logs, token]);
 
+  useEffect(() => {
+    loadPendingProof()
+      .then((file) => {
+        if (!file) return;
+        setUploadFile(file);
+        if (file.type.startsWith("image/")) {
+          const reader = new FileReader();
+          reader.onloadend = () => setUploadPreview(reader.result);
+          reader.readAsDataURL(file);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const loadProofOfWorkForLog = async (logId) => {
     if (!logId || !token) return;
     setLoadingProof(prev => ({ ...prev, [logId]: true }));
@@ -70,6 +85,7 @@ export default function SkillDetailPage({ skill, logs, insight, onLog, onRefresh
     const selectedFile = e.target.files[0];
     if (selectedFile) {
       setUploadFile(selectedFile);
+      savePendingProof(selectedFile).catch(() => {});
       if (selectedFile.type.startsWith("image/")) {
         const reader = new FileReader();
         reader.onloadend = () => setUploadPreview(reader.result);
@@ -100,6 +116,7 @@ export default function SkillDetailPage({ skill, logs, insight, onLog, onRefresh
       setUploadPreview(null);
       setUploadNotes("");
       setSelectedLogForProof(null);
+      clearPendingProof().catch(() => {});
       loadProofOfWorkForLog(selectedLogForProof);
     } catch (error) {
       alert(error?.message || "Failed to upload proof of work");
@@ -160,6 +177,7 @@ export default function SkillDetailPage({ skill, logs, insight, onLog, onRefresh
       setUploadFile(null);
       setUploadPreview(null);
       setUploadNotes("");
+      clearPendingProof().catch(() => {});
       setProofUploaded(false);
       
       alert("Session submitted successfully with proof of work!");
@@ -243,18 +261,23 @@ export default function SkillDetailPage({ skill, logs, insight, onLog, onRefresh
         {/* Proof of Work Upload Section */}
         <div className="mb-6">
           <h4 className="text-xs font-semibold text-purple-300 mb-3">Step 1: Upload Proof of Work (Required)</h4>
-          <div className="border-2 border-dashed border-purple-500/30 rounded-xl p-6 text-center hover:border-purple-500/50 hover:bg-purple-500/5 transition-all duration-300">
+          <div className="relative z-10 border-2 border-dashed border-purple-500/30 rounded-xl p-6 text-center hover:border-purple-500/50 hover:bg-purple-500/5 transition-all duration-300">
             <input
               type="file"
               onChange={handleFileChange}
               accept="image/*,.pdf,.doc,.docx"
-              className="hidden"
+              className="sr-only"
               id="session-proof-upload"
             />
-            <label htmlFor="session-proof-upload" className="cursor-pointer block">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500/20 to-violet-500/20 flex items-center justify-center mx-auto mb-3 hover:scale-110 transition-transform duration-300">
-                <Upload className="w-6 h-6 text-purple-400" />
-              </div>
+            <button
+              type="button"
+              onClick={() => document.getElementById("session-proof-upload")?.click()}
+              className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400/30 to-fuchsia-500/30 text-emerald-300 hover:scale-110 transition-transform"
+              aria-label="Choose screenshot"
+            >
+              <Upload className="h-7 w-7" />
+            </button>
+            <label htmlFor="session-proof-upload" className="cursor-pointer block relative z-10">
               <p className="text-white font-semibold text-sm mb-1">Click to upload proof</p>
               <p className="text-slate-400 text-xs">Screenshot of your work</p>
               <p className="text-slate-500 text-xs mt-1">PNG, JPG, PDF up to 10MB</p>
@@ -281,7 +304,7 @@ export default function SkillDetailPage({ skill, logs, insight, onLog, onRefresh
                 <p className="text-xs text-slate-400">{(uploadFile.size / 1024).toFixed(1)} KB</p>
               </div>
               <button
-                onClick={() => { setUploadFile(null); setUploadPreview(null); }}
+                onClick={() => { setUploadFile(null); setUploadPreview(null); clearPendingProof().catch(() => {}); }}
                 className="p-2 hover:bg-rose-500/10 rounded-lg transition-colors"
               >
                 <X className="w-4 h-4 text-slate-400 hover:text-rose-400" />
@@ -394,7 +417,7 @@ export default function SkillDetailPage({ skill, logs, insight, onLog, onRefresh
                             <div key={proof.id} className="relative group">
                               {proof.file_type?.startsWith("image/") ? (
                                 <img
-                                  src={`http://localhost:8000/uploads/${proof.file_url.split("/").pop()}`}
+                                  src={proof.file_url}
                                   alt={proof.file_name}
                                   className="w-full h-16 object-cover rounded-lg border border-purple-500/30"
                                 />
@@ -463,7 +486,7 @@ export default function SkillDetailPage({ skill, logs, insight, onLog, onRefresh
 
       {/* Proof of Work Upload Modal */}
       {showProofModal && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 backdrop-blur-md px-4 animate-fade-in">
+        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/80 backdrop-blur-md px-4 animate-fade-in">
           <div className="w-full max-w-lg rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 border border-purple-500/30 p-6 shadow-2xl animate-scale-in">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-xl font-bold text-white flex items-center gap-3">
@@ -481,18 +504,23 @@ export default function SkillDetailPage({ skill, logs, insight, onLog, onRefresh
             </div>
 
             <div className="space-y-5">
-              <div className="border-2 border-dashed border-purple-500/30 rounded-2xl p-10 text-center hover:border-purple-500/50 hover:bg-purple-500/5 transition-all duration-300">
+              <div className="relative z-10 border-2 border-dashed border-purple-500/30 rounded-2xl p-10 text-center hover:border-purple-500/50 hover:bg-purple-500/5 transition-all duration-300">
                 <input
                   type="file"
                   onChange={handleFileChange}
                   accept="image/*,.pdf,.doc,.docx"
-                  className="hidden"
+                  className="sr-only"
                   id="proof-upload"
                 />
-                <label htmlFor="proof-upload" className="cursor-pointer block">
-                  <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-500/20 to-violet-500/20 flex items-center justify-center mx-auto mb-4 hover:scale-110 transition-transform duration-300">
-                    <Upload className="w-8 h-8 text-purple-400" />
-                  </div>
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("proof-upload")?.click()}
+                  className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-purple-500/30 to-pink-500/30 text-purple-300 hover:scale-110 transition-transform"
+                  aria-label="Choose proof screenshot"
+                >
+                  <Upload className="h-8 w-8" />
+                </button>
+                <label htmlFor="proof-upload" className="cursor-pointer block relative z-10">
                   <p className="text-white font-semibold text-lg mb-1">Click to upload</p>
                   <p className="text-slate-400 text-sm">or drag and drop</p>
                   <p className="text-slate-500 text-xs mt-2">PNG, JPG, PDF, DOC up to 10MB</p>
@@ -526,7 +554,7 @@ export default function SkillDetailPage({ skill, logs, insight, onLog, onRefresh
                     <p className="text-xs text-slate-400">{(uploadFile.size / 1024).toFixed(1)} KB</p>
                   </div>
                   <button
-                    onClick={() => { setUploadFile(null); setUploadPreview(null); }}
+                    onClick={() => { setUploadFile(null); setUploadPreview(null); clearPendingProof().catch(() => {}); }}
                     className="p-2 hover:bg-rose-500/10 rounded-lg transition-colors"
                   >
                     <X className="w-4 h-4 text-slate-400 hover:text-rose-400" />

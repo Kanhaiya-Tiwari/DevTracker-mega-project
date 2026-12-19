@@ -109,7 +109,7 @@ function AddSkillModal({ open, onClose, onCreate, loading, token }) {
   );
 }
 
-export default function DashboardPage({ skills, logsBySkill, selectedSkillId, setSelectedSkillId, summary, insight, onRefreshInsight, onAddSkill, addSkillLoading, insightLoading, token }) {
+export default function DashboardPage({ skills, logsBySkill, selectedSkillId, setSelectedSkillId, summary, insight, onRefreshInsight, onAddSkill, addSkillLoading, insightLoading, token, onOpenSkill }) {
   const [showModal, setShowModal] = useState(false);
   const [tipIdx, setTipIdx] = useState(0);
   const [dailyTip, setDailyTip] = useState(null);
@@ -207,6 +207,53 @@ export default function DashboardPage({ skills, logsBySkill, selectedSkillId, se
             <StatCard label="Skills Active" value={`${activeSkills}/${totalSkills}`} tone="purple" icon="🎯" />
           </div>
         </div>
+      </section>
+
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <div>
+            <h3 className="text-base font-bold text-white">🎯 Your Skills</h3>
+            <p className="text-xs text-slate-500">All skills associated with your account</p>
+          </div>
+          <span className="rounded-full bg-white/8 px-2.5 py-1 text-xs font-semibold text-slate-300">{skills.length}</span>
+        </div>
+
+        {skills.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/15 bg-white/2 p-8 text-center">
+            <p className="text-3xl mb-2">🎯</p>
+            <p className="font-semibold text-white">No skills yet</p>
+            <p className="mt-1 text-sm text-slate-400">Create a skill to see it on your dashboard.</p>
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {skills.map((skill) => {
+              const progress = skillProgress(skill, logsBySkill[skill.id] || []);
+              return (
+                <button
+                  key={skill.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedSkillId(skill.id);
+                    onOpenSkill?.(skill.id);
+                  }}
+                  className="rounded-2xl border border-white/10 bg-white/5 p-4 text-left transition hover:border-sky-400/40 hover:bg-sky-500/8"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-3xl">{skill.icon || "⚡"}</span>
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-white">{skill.name}</p>
+                      <p className="text-xs capitalize text-slate-400">{skill.difficulty} • {skill.totalHours}h target</p>
+                    </div>
+                  </div>
+                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
+                    <div className="h-full rounded-full bg-sky-500" style={{ width: `${progress.pct}%` }} />
+                  </div>
+                  <p className="mt-2 text-xs text-slate-400">{progress.pct}% complete</p>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Daily AI Tip */}

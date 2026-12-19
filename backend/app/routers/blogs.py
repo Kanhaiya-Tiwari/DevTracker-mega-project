@@ -1,12 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 from pydantic import BaseModel
 from typing import Optional
 from uuid import UUID
 
 from app.dependencies import get_db, get_current_user
 from app.models.blog import Blog
+from app.models.blog_like import BlogLike
 from app.models.user import User
 
 router = APIRouter()
@@ -32,6 +33,8 @@ class BlogResponse(BaseModel):
     cover_image: Optional[str]
     created_at: str
     updated_at: str
+    likes: int = 0
+    user_liked: bool = False
 
     class Config:
         from_attributes = True
@@ -54,13 +57,40 @@ async def get_blogs(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    result = await db.execute(
-        select(Blog)
-        .where(Blog.user_id == current_user.id)
-        .order_by(Blog.created_at.desc())
-    )
+    result = await db.execute(select(Blog).order_by(Blog.created_at.desc()))
     blogs = result.scalars().all()
-    return [BlogResponse.from_orm(blog) for blog in blogs]
+    responses = []
+    for blog in blogs:
+        like_count = await db.scalar(select(func.count()).select_from(BlogLike).where(BlogLike.blog_id == blog.id))
+        liked = await db.scalar(
+            select(BlogLike.id).where(BlogLike.blog_id == blog.id, BlogLike.user_id == current_user.id)
+        )
+        response = BlogResponse.from_orm(blog)
+        response.likes = like_count or 0
+        response.user_liked = liked is not None
+        responses.append(response)
+    return responses
+
+
+@router.post("/{blog_id}/like")
+async def like_blog(
+    blog_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    blog = await db.scalar(select(Blog).where(Blog.id == UUID(blog_id)))
+    if not blog:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Blog not found")
+
+    existing = await db.scalar(
+        select(BlogLike.id).where(BlogLike.blog_id == blog.id, BlogLike.user_id == current_user.id)
+    )
+    if existing is None:
+        db.add(BlogLike(blog_id=blog.id, user_id=current_user.id))
+        await db.commit()
+
+    like_count = await db.scalar(select(func.count()).select_from(BlogLike).where(BlogLike.blog_id == blog.id))
+    return {"liked": True, "likes": like_count or 0}
 
 
 @router.post("/", response_model=BlogResponse)

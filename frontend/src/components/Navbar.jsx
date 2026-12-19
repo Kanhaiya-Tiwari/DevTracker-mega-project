@@ -1,6 +1,6 @@
 import NotificationCenter from "./NotificationCenter";
 
-export default function Navbar({ user, view, setView, onLogout, theme, onToggleTheme }) {
+export default function Navbar({ user, view, setView, onLogout }) {
   const tabs = [
     { id: "dashboard",   label: "Dashboard",   emoji: "🏠" },
     { id: "skill",       label: "Skills",       emoji: "🎯" },
@@ -21,17 +21,14 @@ export default function Navbar({ user, view, setView, onLogout, theme, onToggleT
         <nav className="flex gap-0.5 overflow-x-auto flex-1">
           {tabs.map((t) => (
             <button key={t.id} onClick={() => setView(t.id)}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition duration-200 whitespace-nowrap flex items-center gap-1.5 ${view === t.id ? "bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-md shadow-sky-900/40" : "text-slate-400 hover:text-white hover:bg-white/8"}`}
+              className={`rounded-xl px-3 py-2 text-sm font-bold transition duration-200 whitespace-nowrap flex items-center gap-2 ${view === t.id ? "bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 text-white shadow-md shadow-fuchsia-900/40" : "text-slate-300 hover:text-white hover:bg-white/10"}`}
             >
-              <span className="text-sm leading-none">{t.emoji}</span>
+              <span className="text-2xl leading-none">{t.emoji}</span>
               <span className="hidden sm:inline">{t.label}</span>
             </button>
           ))}
         </nav>
         <div className="ml-2 flex items-center gap-2 shrink-0">
-          <button onClick={onToggleTheme} className="rounded-lg border border-slate-300/20 bg-white/10 px-3 py-1.5 text-xs text-slate-900 hover:bg-white/20 transition duration-200 font-medium">
-            {theme === "dark" ? "☀️ Light" : "🌙 Dark"}
-          </button>
           {user && (
             <>
               <NotificationCenter />

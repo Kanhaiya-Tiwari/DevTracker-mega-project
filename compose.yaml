@@ -99,7 +99,7 @@ services:
       dockerfile: Dockerfile.prod
     restart: unless-stopped
     ports:
-      - "80:8080"
+      - "8082:8080"
     depends_on:
       backend:
         condition: service_healthy
@@ -119,7 +119,7 @@ services:
       - --storage.tsdb.retention.time=15d
       - --web.enable-lifecycle
     ports:
-      - "9090:9090"
+      - "9091:9090"
     volumes:
       - ./infra/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
@@ -155,7 +155,7 @@ services:
       - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
     pid: host
     volumes:
-      - /:/host:ro,rslave
+      - /:/host:ro
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
     logging: *default-logging
@@ -235,7 +235,7 @@ services:
       GF_SMTP_FROM_NAME: DevTracker Grafana
       GF_SMTP_STARTTLS_POLICY: MandatoryStartTLS
     ports:
-      - "3000:3000"
+      - "3001:3000"
     volumes:
       - grafana_data:/var/lib/grafana
       - ./infra/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
@@ -259,12 +259,12 @@ services:
     group_add:
       - "${DOCKER_GID:?Set DOCKER_GID in .env}"
     ports:
-      - "8080:8080"
+      - "8081:8080"
     volumes:
       - jenkins_data:/var/jenkins_home
       - ./infra/jenkins/jenkins.yaml:/var/jenkins_config/jenkins.yaml:ro
       - /var/run/docker.sock:/var/run/docker.sock
-      - /srv/devtracker:/srv/devtracker
+      - ./runtime/devtracker:/srv/devtracker
     logging: *default-logging
 
 volumes:

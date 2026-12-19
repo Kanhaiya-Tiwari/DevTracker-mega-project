@@ -118,6 +118,15 @@ export const api = {
   deleteBlog(token, blogId) {
     return request(`/blogs/${blogId}`, { method: "DELETE", token });
   },
+  likeBlog(token, blogId) {
+    return request(`/blogs/${blogId}/like`, { method: "POST", token });
+  },
+  getRewardClaims(token) {
+    return request("/settings/rewards", { token });
+  },
+  claimReward(token, rewardId) {
+    return request("/settings/rewards/claim", { method: "POST", token, body: { reward_id: rewardId } });
+  },
   // ── Proof of Work ────────────────────────────────────────
   uploadProofOfWork(token, logId, file, notes = null) {
     const formData = new FormData();

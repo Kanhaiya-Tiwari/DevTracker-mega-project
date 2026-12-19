@@ -26,7 +26,10 @@ export default function BlogPage({ token, user }) {
   const fetchBlogs = async () => {
     try {
       const data = await api.getBlogs(token);
-      setBlogs(data || []);
+      setBlogs((data || []).map((blog) => ({
+        ...blog,
+        userLiked: blog.userLiked ?? blog.user_liked ?? false,
+      })));
     } catch (error) {
       console.error("Failed to fetch blogs:", error);
     }
@@ -78,17 +81,17 @@ export default function BlogPage({ token, user }) {
       alert("Please log in to like blogs");
       return;
     }
+    const current = blogs.find((blog) => blog.id === blogId);
+    if (current?.userLiked || current?.user_liked) return;
     try {
-      // Toggle like functionality
-      setBlogs(prev => prev.map(blog => 
-        blog.id === blogId 
-          ? { ...blog, likes: (blog.likes || 0) + 1, userLiked: true }
+      const result = await api.likeBlog(token, blogId);
+      setBlogs((prev) => prev.map((blog) =>
+        blog.id === blogId
+          ? { ...blog, likes: result.likes, userLiked: true }
           : blog
       ));
-      // You can add API call here if backend supports it
-      // await api.likeBlog(token, blogId);
     } catch (error) {
-      console.error("Failed to like blog:", error);
+      alert(error?.message || "Failed to like blog");
     }
   };
 
